@@ -37,7 +37,7 @@
 | Layer | Technology |
 | :--- | :--- |
 | **UI Framework** | Streamlit |
-| **LLM Inference** | Groq (LLaMA-3.3-70B-Versatile) |
+| **LLM Inference** | Groq (OpenAI GPT-OSS 120B — `openai/gpt-oss-120b`) |
 | **Orchestration** | LangChain |
 | **Vector Database** | FAISS (CPU) |
 | **Embeddings** | HuggingFace (`paraphrase-MiniLM-L3-v2`) |

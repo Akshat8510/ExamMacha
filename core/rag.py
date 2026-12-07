@@ -12,7 +12,21 @@ one for normal mode and one for PrepHelp mode, keyed by a string constant.
 
 No document loading or embedding logic lives here — that belongs in
 ``core/ingest.py``.  No Streamlit UI widgets are rendered here.
+
+Model configuration
+-------------------
+The Groq model is read from the ``GROQ_MODEL`` environment variable at
+import time.  If the variable is not set, the default is
+``openai/gpt-oss-120b`` — Groq's current production model (the previous
+default, ``llama-3.3-70b-versatile``, was retired from GroqCloud on
+August 16 2026).
+
+To override in ``.env``::
+
+    GROQ_MODEL=openai/gpt-oss-20b
 """
+
+import os
 
 import streamlit as st
 from langchain_groq import ChatGroq
@@ -23,8 +37,14 @@ from langchain.chains.combine_documents import create_stuff_documents_chain
 
 from core.utils import validate_api_key
 
-# LLM model identifier — single source of truth
-_LLM_MODEL = "llama-3.3-70b-versatile"
+# ---------------------------------------------------------------------------
+# Model configuration — single source of truth
+# ---------------------------------------------------------------------------
+
+# Default: Groq's current production model (openai/gpt-oss-120b).
+# Override by setting GROQ_MODEL in your .env file.
+_DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
+_LLM_MODEL: str = os.getenv("GROQ_MODEL", _DEFAULT_LLM_MODEL).strip() or _DEFAULT_LLM_MODEL
 
 # Number of chunks retrieved per query
 _RETRIEVAL_K        = 4

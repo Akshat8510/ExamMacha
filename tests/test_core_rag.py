@@ -10,6 +10,7 @@ Verifies:
 - Retrieval uses the configured k values.
 """
 
+import os
 import sys
 import types
 import unittest
@@ -255,7 +256,7 @@ class TestGetRagChain(unittest.TestCase):
         self.assertIn("MACCHA HELP MODE", help_system)
 
     def test_llm_model_name_is_constant(self):
-        """The LLM model name must match the module-level constant."""
+        """The LLM model used must match the module-level _LLM_MODEL constant."""
         vs = MagicMock()
         with patch("core.rag.ChatGroq") as MockGroq, \
              patch("core.rag.ChatPromptTemplate") as MockPrompt, \
@@ -266,8 +267,48 @@ class TestGetRagChain(unittest.TestCase):
             rag.get_rag_chain(vs, "sk-key")
 
         _, kwargs = MockGroq.call_args
-        self.assertEqual(kwargs.get("model") or MockGroq.call_args[1].get("model"),
-                         rag._LLM_MODEL)
+        actual_model = kwargs.get("model") or MockGroq.call_args[1].get("model")
+        self.assertEqual(actual_model, rag._LLM_MODEL)
+
+    def test_default_model_is_gpt_oss_120b(self):
+        """When GROQ_MODEL is not set, the default must be openai/gpt-oss-120b."""
+        import importlib
+        import core.rag as rag_mod
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GROQ_MODEL", None)
+            # Force module-level re-evaluation of _LLM_MODEL
+            importlib.reload(rag_mod)
+
+        self.assertEqual(rag_mod._DEFAULT_LLM_MODEL, "openai/gpt-oss-120b")
+        # After reload without GROQ_MODEL set, _LLM_MODEL must equal the default
+        self.assertEqual(rag_mod._LLM_MODEL, "openai/gpt-oss-120b")
+
+        # Reload again to restore original state for subsequent tests
+        importlib.reload(rag_mod)
+
+    def test_groq_model_env_var_overrides_default(self):
+        """Setting GROQ_MODEL in the environment must override the default."""
+        import importlib
+        import core.rag as rag_mod
+
+        with patch.dict(os.environ, {"GROQ_MODEL": "openai/gpt-oss-20b"}):
+            importlib.reload(rag_mod)
+            self.assertEqual(rag_mod._LLM_MODEL, "openai/gpt-oss-20b")
+
+        # Restore
+        importlib.reload(rag_mod)
+
+    def test_blank_groq_model_env_var_falls_back_to_default(self):
+        """A blank GROQ_MODEL value must fall back to the default model."""
+        import importlib
+        import core.rag as rag_mod
+
+        with patch.dict(os.environ, {"GROQ_MODEL": "   "}):
+            importlib.reload(rag_mod)
+            self.assertEqual(rag_mod._LLM_MODEL, rag_mod._DEFAULT_LLM_MODEL)
+
+        importlib.reload(rag_mod)
 
 
 if __name__ == "__main__":
